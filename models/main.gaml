@@ -306,18 +306,20 @@ global {
 			}
 		}
 
-		// 2. Khuếch tán khói lan truyền nhanh (Smoke Diffusion): Khói cuộn sang các ô lân cận theo gradient nồng độ
-		list<floor_cell> smoky_cells <- floor_cell where (each.smoke_density > 0.1 and not each.is_outside);
-		ask smoky_cells {
-			float transfer <- self.smoke_density * 0.45;
-			list<floor_cell> safe_neighbors <- self.neighbors where (each.is_floor and not each.is_wall and not each.is_outside);
-			ask safe_neighbors {
-				if (self.smoke_density < myself.smoke_density) {
-					self.smoke_density <- min(0.85, self.smoke_density + transfer * 0.5);
-					if (self.smoke_density > 0.25) {
-						self.is_fire_hazard <- true;
+		// 2. Khuếch tán khói lan truyền nhanh (Smoke Diffusion - 2 bước/cycle để khói cuộn nhanh hơn người chạy)
+		loop times: 2 {
+			list<floor_cell> smoky_cells <- floor_cell where (each.smoke_density > 0.05 and not each.is_outside);
+			ask smoky_cells {
+				float transfer <- self.smoke_density * 0.65;
+				list<floor_cell> safe_neighbors <- self.neighbors where (each.is_floor and not each.is_wall and not each.is_outside);
+				ask safe_neighbors {
+					if (self.smoke_density < myself.smoke_density) {
+						self.smoke_density <- min(0.90, self.smoke_density + transfer * 0.65);
+						if (self.smoke_density > 0.25) {
+							self.is_fire_hazard <- true;
+						}
+						do update_color;
 					}
-					do update_color;
 				}
 			}
 		}
