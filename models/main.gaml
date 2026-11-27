@@ -17,7 +17,7 @@ global {
 	int nb_rescuers <- 1;
 	int nb_initial_fires <- 2;
 	float fire_spread_rate <- 0.05; // Tỉ lệ lan lửa mỗi cycle (mặc định 5%)
-	int rescue_dispatch_delay <- 0; // Độ trễ phản ứng cứu hộ (số cycle chờ lệnh điều động)
+	int rescue_dispatch_delay <- 15; // Độ trễ phản ứng cứu hộ (mặc định 15 cycle chờ 114 tới)
 
 	// Chỉ số toàn cục cho chart
 	int nb_escaped <- 0;
@@ -363,7 +363,7 @@ grid floor_cell width: grid_width height: grid_height {
 species Evacuee skills: [moving] {
 	float stamina <- 100.0;
 	float panic_level <- 0.0;
-	float speed <- rnd(1.0, 1.5);
+	float speed <- rnd(0.5, 0.8);
 	float vision <- 10.0;
 	bool is_escaped <- false;
 	string current_action <- "IDLE";
@@ -560,6 +560,10 @@ species Evacuee skills: [moving] {
 	        floor_cell my_fc <- floor_cell(location);
 	        if (my_fc != nil and my_fc.smoke_density > 0.05) {
 	            panic_inc <- panic_inc + 0.5;
+	            // Ngạt khói độc: đứng trong khói đặc (> 0.25) bị trừ stamina theo nồng độ khói
+	            if (my_fc.smoke_density > 0.25) {
+	                stamina <- max(0.0, stamina - (my_fc.smoke_density * 2.0));
+	            }
 	        }
 	        panic_level <- min(100.0, max(0.0, panic_level + panic_inc));
 	    } else {

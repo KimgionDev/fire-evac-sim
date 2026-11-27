@@ -31,7 +31,7 @@ global {
     int nb_rescuers        <- 1;
     int nb_initial_fires   <- 2;
     float fire_spread_rate <- 0.05; // Tỉ lệ lan lửa mỗi cycle (tùy chỉnh 2% - 12%)
-    int rescue_dispatch_delay <- 0; // Độ trễ phản ứng cứu hộ (0 - 60 cycle)
+    int rescue_dispatch_delay <- 15; // Độ trễ phản ứng cứu hộ (0 - 60 cycle)
 
     // Chỉ số toàn cục cho chart
     int nb_escaped <- 0;   // số người thoát thành công
@@ -126,7 +126,7 @@ grid floor_cell width: grid_width height: grid_height {
 species Evacuee skills: [moving] {
     float stamina         <- 100.0;   // clamp >= 0
     float panic_level     <- 0.0;     // clamp 0..100
-    float speed           <- 1.0;     // 1.0 .. 1.5
+    float speed           <- 0.65;    // 0.5 .. 0.8
     float vision          <- 10.0;
     bool  is_escaped      <- false;
     string current_action <- "IDLE";  // FLEE_FIRE, EVACUATE, FOLLOW_LEADER, FLOCK
