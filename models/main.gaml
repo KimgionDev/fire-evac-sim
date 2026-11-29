@@ -17,7 +17,14 @@ global {
 	int nb_rescuers <- 1;
 	int nb_initial_fires <- 2;
 	float fire_spread_rate <- 0.05; // Tỉ lệ lan lửa mỗi cycle (mặc định 5%)
+	float smoke_spread_rate <- 0.65; // Tốc độ khuếch tán khói mỗi bước (mặc định 0.65)
 	int rescue_dispatch_delay <- 15; // Độ trễ phản ứng cứu hộ (mặc định 15 cycle chờ 114 tới)
+
+	// Tham số tinh chỉnh sinh tồn & tâm lý (mỗi cycle)
+	float panic_rate <- 0.5;          // Tốc độ tăng hoảng loạn cơ bản mỗi cycle
+	float smoke_damage_rate <- 1.0;   // Hệ số sát thương ngạt khói (nhân với smoke_density)
+	float fire_damage_evacuee <- 5.0; // Sát thương lửa lên người dân (bán kính 1.5 ô)
+	float fire_damage_worker <- 3.0;  // Sát thương lửa lên cứu hộ (bán kính 1.5 ô)
 
 	// Chỉ số toàn cục cho chart
 	int nb_escaped <- 0;
@@ -306,27 +313,30 @@ global {
 			}
 		}
 
-		// 2. Khuếch tán khói lan truyền nhanh (Smoke Diffusion - 2 bước/cycle để khói cuộn nhanh hơn người chạy)
-		loop times: 2 {
-			list<floor_cell> smoky_cells <- floor_cell where (each.smoke_density > 0.05 and not each.is_outside);
-			ask smoky_cells {
-				float transfer <- self.smoke_density * 0.65;
-				list<floor_cell> safe_neighbors <- self.neighbors where (each.is_floor and not each.is_wall and not each.is_outside);
-				ask safe_neighbors {
-					if (self.smoke_density < myself.smoke_density) {
-						self.smoke_density <- min(0.90, self.smoke_density + transfer * 0.65);
-						if (self.smoke_density > 0.25) {
-							self.is_fire_hazard <- true;
+		// 2. Khuếch tán khói lan truyền nhanh (chỉ lan khi còn lửa đang cháy để tránh khói tự bơm bất tử)
+		if (!empty(Fire)) {
+			loop times: 2 {
+				list<floor_cell> smoky_cells <- floor_cell where (each.smoke_density > 0.05 and not each.is_outside);
+				ask smoky_cells {
+					float transfer <- self.smoke_density * smoke_spread_rate;
+					list<floor_cell> safe_neighbors <- self.neighbors where (each.is_floor and not each.is_wall and not each.is_outside);
+					ask safe_neighbors {
+						if (self.smoke_density < myself.smoke_density) {
+							self.smoke_density <- min(0.90, self.smoke_density + transfer * smoke_spread_rate);
+							if (self.smoke_density > 0.25) {
+								self.is_fire_hazard <- true;
+							}
+							do update_color;
 						}
-						do update_color;
 					}
 				}
 			}
 		}
 
-		// 3. Khói tiêu tán dần ở những ô không có lửa (đặc biệt khi đám cháy đã bị dập tắt)
+		// 3. Khói tiêu tán dần ở những ô không có lửa (tan nhanh hơn khi đám cháy đã dập tắt hoàn toàn)
+		float dissipate_rate <- empty(Fire) ? 0.035 : 0.015;
 		ask floor_cell where (each.smoke_density > 0.0 and not each.is_fire) {
-			self.smoke_density <- max(0.0, self.smoke_density - 0.015);
+			self.smoke_density <- max(0.0, self.smoke_density - dissipate_rate);
 			self.is_fire_hazard <- (self.smoke_density > 0.25);
 			do update_color;
 		}
@@ -510,14 +520,14 @@ species Evacuee skills: [moving] {
 		list<Evacuee> nearby_evacuees <- Evacuee at_distance 5.0 where (each != self and not each.is_escaped);
 		
 		if (!empty(nearby_evacuees)) {
-			// 1. Tính trọng tâm cụm người (bao gồm cả bản thân) theo đúng Mục 8.7 INTERFACE.md
+			// 1. Tính trọng tâm cụm người (bao gồm cả bản thân)
 			list<Evacuee> group_members <- nearby_evacuees + self;
 			point center <- mean(group_members collect each.location);
 			
 			floor_cell my_cell <- floor_cell(location);
 			bool in_corridor   <- (my_cell != nil and my_cell.grid_y >= 16 and my_cell.grid_y <= 18);
 			
-			// 2. ĐỒNG BỘ CỬA THOÁT HIỂM MỤC TIÊU CHUNG CHO CẢ NHÓM (Review của Leader & CodeRabbit):
+			// 2. ĐỒNG BỘ CỬA THOÁT HIỂM MỤC TIÊU CHUNG CHO CẢ NHÓM:
 			// Chọn cửa thoát hiểm gần nhất với TRỌNG TÂM CỤM (center), không chọn theo từng cá nhân để tránh tách nhóm tại giữa hành lang
 			floor_cell group_exit <- empty(exit_cells) ? nil : (exit_cells closest_to center);
 			
@@ -547,12 +557,12 @@ species Evacuee skills: [moving] {
 	}
 
 	reflex main_decision {
-		// 1. Cân bằng suy giảm thể lực và độ nhạy hoảng loạn theo thời gian thực (Mục 8.1 & Tuần 4)
+		// 1. Cân bằng suy giảm thể lực và độ nhạy hoảng loạn theo thời gian thực
 	    if (!empty(Fire)) {
 	        stamina <- max(0.0, stamina - 0.1);
 	        
 	        // Cơ chế tăng panic cơ bản
-	        float panic_inc <- 0.5;
+	        float panic_inc <- panic_rate;
 	        Fire nearest_fire <- empty(Fire) ? nil : (Fire closest_to self);
 	        // Tăng độ nhạy hoảng loạn: khi lửa ở cự ly nguy hiểm (<= 3 ô), panic tăng nhanh hơn
 	        if (nearest_fire != nil and (self distance_to nearest_fire) <= 3.0) {
@@ -564,7 +574,7 @@ species Evacuee skills: [moving] {
 	            panic_inc <- panic_inc + 0.5;
 	            // Ngạt khói độc: đứng trong khói đặc (> 0.25) bị trừ stamina theo nồng độ khói
 	            if (my_fc.smoke_density > 0.25) {
-	                stamina <- max(0.0, stamina - (my_fc.smoke_density * 2.0));
+	                stamina <- max(0.0, stamina - (my_fc.smoke_density * smoke_damage_rate));
 	            }
 	        }
 	        panic_level <- min(100.0, max(0.0, panic_level + panic_inc));
@@ -651,7 +661,7 @@ species RescueWorker skills: [moving] {
 	float speed <- 1.2;
 	float vision <- 15.0;
 	rgb color <- #blue;
-	bool is_recovering <- false; // Trạng thái đang rút lui ra sân để hồi sức / tiếp nước (chống dao động ngưỡng của CodeRabbit)
+	bool is_recovering <- false; // Trạng thái đang rút lui ra sân để hồi sức / tiếp nước
 
 	reflex stamina_loss {
 		stamina <- max(0.0, stamina - 0.05);
@@ -819,7 +829,7 @@ species Firefighter parent: RescueWorker {
 						}
 					}
 
-					// 3. Khắc phục dao động ngưỡng (Review CodeRabbit): Chỉ kết thúc hồi phục khi stamina >= 80.0 và đã đầy nước
+					// 3. Khắc phục dao động ngưỡng: Chỉ kết thúc hồi phục khi stamina >= 80.0 và đã đầy nước
 					if (stamina >= 80.0 and water_supply > 0.0) {
 						is_recovering <- false;
 					}
@@ -1057,13 +1067,13 @@ species Fire {
 	// Trừ stamina của Evacuee (bán kính <= 1.5 ô)
 		list<Evacuee> nearby_evacuees <- Evacuee at_distance 1.5;
 		ask nearby_evacuees {
-			stamina <- max(0.0, stamina - 5.0); // Sát thương 5.0
+			stamina <- max(0.0, stamina - fire_damage_evacuee);
 		}
 
 		// Trừ stamina của cứu hộ (phải gộp Firefighter + Rescuer vì RescueWorker bị rỗng)
 		list<RescueWorker> nearby_workers <- (Firefighter + Rescuer) at_distance 1.5;
 		ask nearby_workers {
-			stamina <- max(0.0, stamina - 3.0); // Sát thương 3.0
+			stamina <- max(0.0, stamina - fire_damage_worker);
 		}
 
 	}
@@ -1087,6 +1097,13 @@ experiment FireEvacuation type: gui {
 	parameter "Số nhân viên cứu nạn (Rescuers):" var: nb_rescuers min: 1 max: 4 step: 1 category: "Cấu hình Tác tử";
 	parameter "Số ổ lửa ban đầu (Fires):" var: nb_initial_fires min: 1 max: 5 step: 1 category: "Môi trường";
 	parameter "Tốc độ lan lửa (Spread Rate):" var: fire_spread_rate min: 0.02 max: 0.12 step: 0.01 category: "Môi trường";
+	parameter "Tốc độ lan khói (Smoke Spread):" var: smoke_spread_rate min: 0.1 max: 1.0 step: 0.05 category: "Môi trường";
+
+	// Thanh kéo tinh chỉnh trực tiếp độ hoảng loạn & sát thương
+	parameter "Tốc độ tăng hoảng loạn (Panic Rate):" var: panic_rate min: 0.1 max: 3.0 step: 0.1 category: "Cân bằng Sinh tồn";
+	parameter "Hệ số sát thương ngạt khói (Smoke Damage):" var: smoke_damage_rate min: 0.0 max: 3.0 step: 0.2 category: "Cân bằng Sinh tồn";
+	parameter "Sát thương lửa - Người dân:" var: fire_damage_evacuee min: 1.0 max: 15.0 step: 1.0 category: "Cân bằng Sinh tồn";
+	parameter "Sát thương lửa - Cứu hộ:" var: fire_damage_worker min: 0.5 max: 10.0 step: 0.5 category: "Cân bằng Sinh tồn";
 
 	output {
 		display map {

@@ -340,7 +340,7 @@ ask RescueWorker at_distance 1.5 { stamina <- max(0.0, stamina - 3.0); }
 
 // Sát thương ngạt khói độc cho Evacuee (đứng trong khói đặc > 0.25)
 if (my_fc.smoke_density > 0.25) {
-    stamina <- max(0.0, stamina - (my_fc.smoke_density * 2.0));
+    stamina <- max(0.0, stamina - (my_fc.smoke_density * 1.0));
 }
 ```
 
