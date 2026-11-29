@@ -404,7 +404,7 @@ species Evacuee skills: [moving] {
 		float dist_fire    <- (nearest_fire != nil) ? (self distance_to nearest_fire) : 999.0;
 		float dist_worker  <- (nearest_worker != nil) ? (self distance_to nearest_worker) : 999.0;
 
-		// Điều kiện thấy lối thoát theo vision (Review của Coderabbit & Leader)
+		// Điều kiện thấy lối thoát theo vision
 		bool can_see_exit  <- (nearest_exit != nil) and (dist_exit < vision);
 		bool worker_inside <- (nearest_worker != nil);
 
@@ -415,14 +415,14 @@ species Evacuee skills: [moving] {
 			if (stamina < 40.0)   { u_flee <- u_flee + 30.0; }
 		}
 
-		// 2. EVACUATE (Chuẩn hóa điểm theo 2 nấc khoảng cách theo Bảng 2.1 đề bài - Review của Leader & CodeRabbit)
+		// 2. EVACUATE 
 		if (can_see_exit) {
 			u_evacuate <- u_evacuate + 60.0;
 			if (dist_exit <= 2.0) { u_evacuate <- u_evacuate + 40.0; }
 			if (stamina < 20.0)   { u_evacuate <- u_evacuate + 40.0; }
 		} else if (panic_level >= 25.0) {
 			// Khi ngửi thấy khói / bất an (panic >= 25): Dù ở trong phòng hay đã ra hành lang,
-			// tiếp tục nhận điểm EVACUATE để sơ tán thẳng tới cửa thoát hiểm (Fix CodeRabbit: tránh đứng đơ giữa hành lang)
+			// tiếp tục nhận điểm EVACUATE để sơ tán thẳng tới cửa thoát hiểm 
 			u_evacuate <- u_evacuate + 55.0;
 		}
 
@@ -433,13 +433,13 @@ species Evacuee skills: [moving] {
 			if (panic_level > 70.0) { u_follow <- u_follow + 30.0; }
 		}
 
-		// 4. FLOCK (Gộp nhóm - Khôi phục chuẩn theo số lượng và panic_level - Review của Leader & CodeRabbit)
+		// 4. FLOCK (Gộp nhóm )
 		list<Evacuee> nearby_list <- Evacuee at_distance 5.0 where (each != self and not each.is_escaped);
 		int nearby_evacuees_count <- length(nearby_list);
 
 		if (!can_see_exit) {
 			if (nearby_evacuees_count >= 3) { u_flock <- u_flock + 40.0; }
-			// Chỉ cộng điểm hoảng loạn khi không bị lửa đe dọa trong 5 ô để FLEE_FIRE ưu tiên né lửa (Review Leader & CodeRabbit)
+			// Chỉ cộng điểm hoảng loạn khi không bị lửa đe dọa trong 5 ô để FLEE_FIRE ưu tiên né lửa 
 			if (nearby_evacuees_count >= 1 and panic_level > 50.0 and dist_fire > 5.0) {
 				u_flock <- u_flock + 20.0;
 			}
@@ -516,7 +516,7 @@ species Evacuee skills: [moving] {
 	}
 
 	action flock {
-		// Bán kính nhận diện bạn bè CHUẨN 5.0 Ô theo đề bài
+		// Bán kính nhận diện bạn bè 
 		list<Evacuee> nearby_evacuees <- Evacuee at_distance 5.0 where (each != self and not each.is_escaped);
 		
 		if (!empty(nearby_evacuees)) {
