@@ -104,7 +104,12 @@ Thứ tự hòa điểm (Tie-Break): 🥇 **`GUIDE`** $>$ 🎗️ **`WANDER`**
 
 ### 🚪 4.1. Hiện tượng Nghẽn Cổ Chai (Bottleneck Congestion)
 Khi hàng chục người dân dồn về 2 cửa thoát hiểm, mật độ đám đông tăng vọt kích hoạt cơ chế giảm tốc độ:
-$$v_{\text{di chuyển}} = v_{\text{gốc}} \times \max\left(0.4, 1.0 - (\text{crowd\_count} \times 0.15)\right)$$
+
+```math
+v_{\text{di chuyển}} = v_{\text{gốc}} \times \max\left(0.4, 1.0 - (n \times 0.15)\right)
+```
+
+Trong đó, `n` là số người sơ tán khác ở gần tác tử.
 Đoàn người chen lấn bị suy giảm tới 60% vận tốc, mô phỏng chân thực sự chậm trễ thoát hiểm ngoài thực tế.
 
 <p align="center">
@@ -177,23 +182,3 @@ Người dùng có thể trực tiếp điều chỉnh các tham số trên bả
    - Tại thanh công cụ điều khiển phía trên, chọn experiment **`FireEvacuation`**.
    - Bấm nút **Run** (biểu tượng mũi tên xanh) để bắt đầu mô phỏng.
    - Sử dụng thanh trượt tốc độ hoặc bấm **Pause/Step** để quan sát từng bước di chuyển của các tác tử.
-
----
-
-## 👨‍💻 7. Phân Công Thành Viên & Đóng Góp
-
-Đồ án được thực hiện bởi nhóm sinh viên môn Nhập môn Mô phỏng (CT189):
-
-| Thành viên | Vai trò trong buổi báo cáo | Phân công chuyên môn kỹ thuật |
-| :--- | :--- | :--- |
-| **Leader (Bạn)** | 🎤 **Thuyết trình chính (Speaker)** | Thiết kế kiến trúc đồ thị $A^*$ (`room_graph`), kịch bản kiểm thử tải nặng (Stress-test), điều phối buổi bảo vệ. |
-| **Võ Lê Tú Anh** | 💻 **Thao tác máy (Operator)** | Lập trình Ma trận Utility cho Người dân (`Evacuee`), thuật toán bầy đàn `FLOCK`, nghẽn cổ chai `Bottleneck` và nhận biết khói phòng kín. |
-| **Chí Lâm** | 🛡️ **Kỹ thuật chuyên sâu (Specialist)** | Lập trình Lính cứu hỏa (`Firefighter`), Cứu nạn (`Rescuer`), cơ chế nạp nước & rút lui sinh tồn chống chattering, động học cháy và khói khuếch tán. |
-
----
-
-## 📄 8. Giấy Phép & Tài Liệu Tham Khảo
-
-* Mã nguồn được phát hành theo giấy phép [MIT License](LICENSE).
-* Tài liệu kịch bản thuyết trình và câu hỏi vấn đáp: [KICH_BAN_BAO_CAO_VA_VAN_DAP.md](KICH_BAN_BAO_CAO_VA_VAN_DAP.md).
-* Quy chuẩn giao tiếp mã nguồn: [INTERFACE.md](INTERFACE.md).
