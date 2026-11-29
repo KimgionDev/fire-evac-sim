@@ -31,7 +31,7 @@ global {
     int nb_rescuers        <- 1;
     int nb_initial_fires   <- 2;
     float fire_spread_rate <- 0.05; // Tỉ lệ lan lửa mỗi cycle (tùy chỉnh 2% - 12%)
-    int rescue_dispatch_delay <- 0; // Độ trễ phản ứng cứu hộ (0 - 60 cycle)
+    int rescue_dispatch_delay <- 15; // Độ trễ phản ứng cứu hộ (0 - 60 cycle)
 
     // Chỉ số toàn cục cho chart
     int nb_escaped <- 0;   // số người thoát thành công
@@ -126,7 +126,7 @@ grid floor_cell width: grid_width height: grid_height {
 species Evacuee skills: [moving] {
     float stamina         <- 100.0;   // clamp >= 0
     float panic_level     <- 0.0;     // clamp 0..100
-    float speed           <- 1.0;     // 1.0 .. 1.5
+    float speed           <- 0.65;    // 0.5 .. 0.8
     float vision          <- 10.0;
     bool  is_escaped      <- false;
     string current_action <- "IDLE";  // FLEE_FIRE, EVACUATE, FOLLOW_LEADER, FLOCK
@@ -331,11 +331,17 @@ nb_panic <- Evacuee count (each.panic_level > 70);
 | Evacuee | `panic_level += 0.5` |
 | RescueWorker | `stamina -= 0.05` |
 
-### 8.2. Lửa gây sát thương
+### 8.2. Lửa & Khói gây sát thương
 
 ```gaml
-ask Evacuee at_distance 1        { stamina -= 5.0; }
-ask RescueWorker at_distance 1   { stamina -= 3.0; }
+// Sát thương nhiệt từ ngọn lửa (bán kính 1.5 ô)
+ask Evacuee at_distance 1.5      { stamina <- max(0.0, stamina - 5.0); }
+ask RescueWorker at_distance 1.5 { stamina <- max(0.0, stamina - 3.0); }
+
+// Sát thương ngạt khói độc cho Evacuee (đứng trong khói đặc > 0.25)
+if (my_fc.smoke_density > 0.25) {
+    stamina <- max(0.0, stamina - (my_fc.smoke_density * 1.0));
+}
 ```
 
 ### 8.3. Lửa lan & Khuếch tán khói
@@ -356,11 +362,11 @@ if (is_active and flip(fire_spread_rate)) {
 }
 ```
 
-- **Khuếch tán khói động (Smoke Diffusion):**
-  - Mỗi cycle (`every(1 #cycle)`), các ổ lửa sinh khói làm tăng `smoke_density` tại chỗ.
-  - Khói cuộn sang các ô lân cận theo gradient nồng độ (`transfer * 0.45`).
-  - Ô có nồng độ khói $> 0.05$ sẫm màu dần, $> 0.25$ trở thành vùng nguy hiểm `is_fire_hazard`.
-  - Khói tự động tiêu tán dần khi ổ lửa bị dập tắt.
+- **Khuếch tán khói động (Smoke Diffusion — 2 bước/cycle):**
+  - Mỗi cycle (`every(1 #cycle)`), các ổ lửa sinh khói làm tăng `smoke_density` tại chỗ lên `1.0`.
+  - Thực hiện **2 vòng lặp khuếch tán (`loop times: 2`)** mỗi cycle: khói cuộn nhanh từ các ô có `smoke_density > 0.05` sang các ô sàn lân cận theo gradient nồng độ (`transfer = 0.65`, cộng `transfer * 0.65`, tối đa `0.90`).
+  - Ô có nồng độ khói $> 0.05$ sẫm màu dần, $> 0.25$ trở thành vùng nguy hiểm `is_fire_hazard` (gây ngạt khói).
+  - Khói tự động tiêu tán dần (`-0.015/cycle`) khi ổ lửa bị dập tắt.
 
 ### 8.4. Firefighter dập lửa & tiếp cận an toàn
 
