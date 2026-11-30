@@ -39,18 +39,21 @@ Mô hình được xây dựng trên mặt sàn văn phòng **$50 \times 50$ ô*
 
 ## 👥 2. Hệ Sinh Thái Đa Tác Tử (Multi-Agent Ecosystem)
 
+Bảng dưới đây liệt kê ba loại tác tử dùng Utility AI và số lượng ban đầu trong kịch bản Chuẩn.
+
 | Tác tử | Số lượng ban đầu | Vị trí xuất phát | Vai trò chính & Nhiệm vụ chuyên biệt |
 | :--- | :---: | :--- | :--- |
-| **Evacuee** (Người dân) | 40 (tùy chỉnh $20 - 200$) | Trong các phòng (Khu làm việc, phòng họp, bếp, kho) | Tự đánh giá mức độ nguy hiểm, né lửa, hoảng loạn, tìm cửa thoát hoặc gộp nhóm bầy đàn. |
-| **Firefighter** (Lính cứu hỏa) | 2 (tùy chỉnh $1 - 5$) | Ngoài tòa nhà (`is_outside`) | Tiến vào dập ổ lửa cản đường, khống chế khói độc, rút lui ra ngoài sân nạp nước khi cạn bình hoặc kiệt sức. |
-| **Rescuer** (Cứu nạn) | 1 (tùy chỉnh $1 - 4$) | Ngoài tòa nhà (`is_outside`) | Rà soát tìm nạn nhân, phát tỏa hào quang trấn an hạ hoảng loạn và dẫn đường an toàn ra cửa thoát hiểm. |
-| **Fire** (Ngọn lửa) | 2 (tùy chỉnh $1 - 5$) | Khu bếp (`is_kitchen`) | Lan truyền ngẫu nhiên sang các ô sàn lân cận, đốt cháy oxy, phát tán khói độc và gây sát thương thể lực. |
+| **Evacuee** (Người dân) | 40 | Trong các phòng (Khu làm việc, phòng họp, bếp, kho) | Tự đánh giá mức độ nguy hiểm, né lửa, hoảng loạn, tìm cửa thoát hoặc gộp nhóm bầy đàn. |
+| **Firefighter** (Lính cứu hỏa) | 2 | Ngoài tòa nhà (`is_outside`) | Tiến vào dập ổ lửa cản đường, khống chế khói độc, rút lui ra ngoài sân nạp nước khi cạn bình hoặc kiệt sức. |
+| **Rescuer** (Cứu nạn) | 1 | Ngoài tòa nhà (`is_outside`) | Rà soát tìm nạn nhân, phát tỏa hào quang trấn an hạ hoảng loạn và dẫn đường an toàn ra cửa thoát hiểm. |
+
+Lửa lan sang các ô lân cận theo xác suất và tạo khói. Khói khuếch tán qua các ô sàn, làm tăng hoảng loạn và giảm thể lực của người sơ tán khi nồng độ đủ cao.
 
 ---
 
 ## 🧠 3. Ma Trận Điểm Tiện Ích (Utility AI System)
 
-Toàn bộ các tác tử trong mô phỏng hoạt động theo cơ chế **Trí tuệ Nhân tạo Tiện ích (Utility-Based AI)**. Mỗi cycle, tác tử quét môi trường, tính toán điểm số cho từng hành vi khả dĩ và chọn hành động có điểm cao nhất.
+Người sơ tán, lính cứu hỏa và nhân viên cứu nạn dùng **Trí tuệ Nhân tạo Tiện ích (Utility-Based AI)**. Mỗi chu kỳ, họ đánh giá môi trường, tính điểm cho các hành vi có thể thực hiện và chọn hành vi có điểm cao nhất.
 
 ### 🏃 3.1. Ma trận Utility cho Người dân (Evacuee)
 
