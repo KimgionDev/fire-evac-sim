@@ -11,6 +11,9 @@ global {
 	int grid_width <- 50;
 	int grid_height <- 50;
 
+	// Chọn nhanh kịch bản mô phỏng (Select Box)
+	string scenario_mode <- "1. Chuẩn (40 người)";
+
 	// Số lượng tác tử
 	int nb_evacuees <- 40;
 	int nb_firefighters <- 2;
@@ -34,8 +37,60 @@ global {
 	graph room_graph;
 	list<floor_cell> exit_cells;
 
+	action apply_scenario {
+		if (scenario_mode = "1. Chuẩn (40 người)") {
+			nb_evacuees           <- 40;
+			rescue_dispatch_delay <- 15;
+			fire_spread_rate      <- 0.05;
+			smoke_spread_rate     <- 0.65;
+			panic_rate            <- 0.5;
+			smoke_damage_rate     <- 1.0;
+			fire_damage_evacuee   <- 5.0;
+			fire_damage_worker    <- 3.0;
+		} else if (scenario_mode = "2. Cháy lớn & Khói độc") {
+			nb_evacuees           <- 100;
+			rescue_dispatch_delay <- 20;
+			fire_spread_rate      <- 0.11;
+			smoke_spread_rate     <- 0.90;
+			panic_rate            <- 1.0;
+			smoke_damage_rate     <- 2.2;
+			fire_damage_evacuee   <- 10.0;
+			fire_damage_worker    <- 4.0;
+		} else if (scenario_mode = "3. Hoảng loạn cực độ") {
+			nb_evacuees           <- 100;
+			rescue_dispatch_delay <- 15;
+			fire_spread_rate      <- 0.06;
+			smoke_spread_rate     <- 0.70;
+			panic_rate            <- 2.5;
+			smoke_damage_rate     <- 2.4;
+			fire_damage_evacuee   <- 5.0;
+			fire_damage_worker    <- 3.0;
+		} else if (scenario_mode = "4. Thờ ơ / Chủ quan") {
+			nb_evacuees           <- 100;
+			rescue_dispatch_delay <- 15;
+			fire_spread_rate      <- 0.06;
+			smoke_spread_rate     <- 0.75;
+			panic_rate            <- 0.1;
+			smoke_damage_rate     <- 1.6;
+			fire_damage_evacuee   <- 5.0;
+			fire_damage_worker    <- 3.0;
+		} else if (scenario_mode = "5. Cứu hộ tới trễ (Delay 45)") {
+			nb_evacuees           <- 100;
+			rescue_dispatch_delay <- 45;
+			fire_spread_rate      <- 0.06;
+			smoke_spread_rate     <- 0.70;
+			panic_rate            <- 0.5;
+			smoke_damage_rate     <- 1.2;
+			fire_damage_evacuee   <- 5.0;
+			fire_damage_worker    <- 3.0;
+		}
+	}
+
 	init {
-	// 1. Dựng bản đồ văn phòng (tường, sàn, cửa thoát, bàn ghế, bếp, kho)
+		// 0. Áp dụng thông số theo kịch bản đã chọn (nếu không phải Tùy chỉnh)
+		do apply_scenario;
+
+		// 1. Dựng bản đồ văn phòng (tường, sàn, cửa thoát, bàn ghế, bếp, kho)
 		do setup_map;
 
 		// 2. Tạo lửa tại bếp và lực lượng cứu hộ bên ngoài
@@ -255,8 +310,7 @@ global {
 
 		// Log kiểm tra
 		write "========================================";
-		write "TV1: exit_cells = " + length(exit_cells) + " o";
-		write "TV1: room_graph da duoc tao thanh cong";
+		write "KHOI TAO BAN DO: exit_cells = " + length(exit_cells) + " o, room_graph da san sang";
 		write "========================================";
 	}
 
@@ -501,11 +555,11 @@ species Evacuee skills: [moving] {
 		if (leader != nil) {
 	        float dist_to_leader <- self distance_to leader;
 	        
-	        // Khi cách xa Leader (> 2.0 ô): bám theo vị trí của Leader
+	        // Khi cách xa Cứu hộ (> 2.0 ô): bám theo vị trí của Cứu hộ
 	        if (dist_to_leader > 2.0) {
 	            do goto target: leader.location on: room_graph;
 	        } 
-	        // Khi đã đến sát Leader (<= 2.0 ô): cùng di chuyển theo hướng về lối thoát hiểm gần nhất
+	        // Khi đã đến sát Cứu hộ (<= 2.0 ô): cùng di chuyển theo hướng về lối thoát hiểm gần nhất
 	        else {
 	            floor_cell target_exit <- empty(exit_cells) ? nil : (exit_cells closest_to self);
 	            if (target_exit != nil) {
@@ -613,6 +667,11 @@ species Evacuee skills: [moving] {
 	    } else if (current_action = "FLOCK") {
 	        do flock;
 	    }
+
+	    // Lực đẩy va chạm (Separation): tránh các tác tử đè chồng lên nhau, tạo hiệu ứng chen lấn thật ở cửa
+	    if (current_action != "IDLE") {
+	        do apply_separation;
+	    }
 	    
 	    // Kiểm tra an toàn khi vừa chạm ô cửa thoát hiểm (Exit)
 	    floor_cell my_cell <- floor_cell(location);
@@ -622,6 +681,36 @@ species Evacuee skills: [moving] {
 	        write "[THOÁT HIỂM] " + name + " đã thoát an toàn tại cycle " + cycle;
 	        do die;
 	    }
+	}
+
+	action apply_separation {
+		// 1 ô lưới = 2.0x2.0; đường kính thân = 1.90 -> đẩy mạnh 2 lượt khi tâm < 2.10 để viền không đè nhau
+		float min_dist <- 2.10;
+		loop times: 2 {
+			list<Evacuee> too_close <- Evacuee at_distance min_dist where (each != self and not each.is_escaped);
+			if (!empty(too_close)) {
+				point push <- {0.0, 0.0};
+				ask too_close {
+					point diff <- myself.location - self.location;
+					float d <- sqrt(diff.x * diff.x + diff.y * diff.y);
+					if (d > 0.01) {
+						float strength <- (min_dist - d) / d;
+						push <- {push.x + diff.x * strength, push.y + diff.y * strength};
+					} else {
+						push <- {push.x + rnd(-0.8, 0.8), push.y + rnd(-0.8, 0.8)};
+					}
+				}
+				float p_len <- sqrt(push.x * push.x + push.y * push.y);
+				if (p_len > 0.01) {
+					float step_push <- min(0.9, p_len * 0.6);
+					point next_loc <- {location.x + (push.x / p_len) * step_push, location.y + (push.y / p_len) * step_push};
+					floor_cell next_cell <- floor_cell(next_loc);
+					if (next_cell != nil and next_cell.is_floor and not next_cell.is_wall and not next_cell.is_fire) {
+						location <- next_loc;
+					}
+				}
+			}
+		}
 	}
 
 	aspect default {
@@ -643,10 +732,10 @@ species Evacuee skills: [moving] {
 		} else if (panic_level > 40.0) {
 			panic_color <- rgb(243, 156, 18, 140); // Cam căng thẳng (40..70)
 		}
-		draw circle(0.85) color: panic_color;
-		draw circle(0.55) color: my_color border: #black;
+		draw circle(1.30) color: panic_color;
+		draw circle(0.95) color: my_color border: #black;
 
-		point dir_target <- location + {cos(heading) * 1.1, sin(heading) * 1.1};
+		point dir_target <- location + {cos(heading) * 1.35, sin(heading) * 1.35};
 		draw line([location, dir_target]) color: #black end_arrow: 0.35;
 
 		if (current_action != "IDLE") {
@@ -1090,6 +1179,18 @@ species Fire {
 
 // ============ EXPERIMENT ============
 experiment FireEvacuation type: gui {
+	// Select Box chọn nhanh kịch bản (tự động cập nhật toàn bộ thanh trượt bên dưới)
+	parameter "Kịch bản mô phỏng:" var: scenario_mode among: [
+		"1. Chuẩn (40 người)",
+		"2. Cháy lớn & Khói độc",
+		"3. Hoảng loạn cực độ",
+		"4. Thờ ơ / Chủ quan",
+		"5. Cứu hộ tới trễ (Delay 45)",
+		"6. Tùy chỉnh (Thủ công)"
+	] category: "Chọn nhanh Kịch bản" on_change: {
+		ask simulation { do apply_scenario; }
+	};
+
 	// Cấu hình tham số mô phỏng (Hỗ trợ kiểm thử Stress-test 50-200 tác tử)
 	parameter "Số người sơ tán (Evacuees):" var: nb_evacuees min: 20 max: 200 step: 10 category: "Cấu hình Tác tử";
 	parameter "Độ trễ cứu hộ (Dispatch Delay):" var: rescue_dispatch_delay min: 0 max: 60 step: 5 category: "Cấu hình Tác tử";
