@@ -30,7 +30,7 @@ Mô hình được xây dựng trên mặt sàn văn phòng **$50 \times 50$ ô*
 - **2 cửa thoát hiểm** bố trí ở hai đầu hành lang chính (trái và phải).
 
 <p align="center">
-  <img src="docs/images/map_layout.png" alt="Mặt bằng văn phòng khi bắt đầu mô phỏng" width="500">
+  <img src="docs/images/office_map_start.png" alt="Mặt bằng văn phòng khi bắt đầu mô phỏng" width="500">
   <br>
   <em>🗺️ <strong>Hình 2:</strong> Mặt bằng văn phòng 50×50 ô ở chu kỳ 0 của kịch bản Chuẩn.</em>
 </p>
@@ -127,7 +127,7 @@ Những người chưa nhìn thấy lối ra tự động tính **trọng tâm c
 - Phản xạ sinh tồn kích hoạt: người dân mở cửa chạy ra hành lang chính và tiếp tục sơ tán ra cửa, thể hiện rõ hệ lụy của việc thiếu hệ thống còi báo cháy tự động.
 
 <p align="center">
-  <img src="docs/images/smoke_and_panic.png" alt="Khói lan truyền và Vòng hào quang Panic" width="700">
+  <img src="docs/images/smoke_spread_during_evacuation.png" alt="Khói lan truyền và Vòng hào quang Panic" width="700">
   <br>
   <em>💨 <strong>Hình 4:</strong> Khói lan từ bếp ra hành lang và vào phòng họp. Viền màu quanh tác tử thể hiện mức hoảng loạn.</em>
 </p>
@@ -141,7 +141,7 @@ Những người chưa nhìn thấy lối ra tự động tính **trọng tâm c
 Trong bảng tham số GAMA, mở **Chọn nhanh Kịch bản** và chọn một cấu hình ở ô **Kịch bản mô phỏng**. Sau khi đổi kịch bản, bấm **Reload Experiment** (`Ctrl+R`) để khởi tạo lại lượt chạy với số người và các giá trị mới.
 
 <p align="center">
-  <img src="docs/images/scenario_selector.png" alt="Danh sách sáu lựa chọn kịch bản trong GAMA" width="439">
+  <img src="docs/images/gama_scenario_menu.png" alt="Danh sách sáu lựa chọn kịch bản trong GAMA" width="439">
   <br>
   <em><strong>Hình 5.</strong> Danh sách kịch bản trong bảng tham số của GAMA.</em>
 </p>
@@ -173,7 +173,7 @@ Chọn **6. Tùy chỉnh (Thủ công)** để giữ các giá trị hiện tạ
 | **Sát thương lửa cho cứu hộ** | `fire_damage_worker` | $0.5 - 10.0$ | Điều chỉnh mức mất thể lực do lửa của lực lượng cứu hộ. |
 
 <p align="center">
-  <img src="docs/images/realtime_charts.png" alt="Biểu đồ thống kê sơ tán và số đám lửa" width="527">
+  <img src="docs/images/evacuation_and_fire_charts.png" alt="Biểu đồ thống kê sơ tán và số đám lửa" width="527">
   <br>
   <em>📊 <strong>Hình 6.</strong> Biểu đồ theo chu kỳ cho thấy số người thoát thành công, tử vong, đang hoảng loạn và số đám lửa còn lại.</em>
 </p>
