@@ -45,7 +45,6 @@ Mô hình được xây dựng trên mặt sàn văn phòng **$50 \times 50$ ô*
 | **Firefighter** (Lính cứu hỏa) | 2 (tùy chỉnh $1 - 5$) | Ngoài tòa nhà (`is_outside`) | Tiến vào dập ổ lửa cản đường, khống chế khói độc, rút lui ra ngoài sân nạp nước khi cạn bình hoặc kiệt sức. |
 | **Rescuer** (Cứu nạn) | 1 (tùy chỉnh $1 - 4$) | Ngoài tòa nhà (`is_outside`) | Rà soát tìm nạn nhân, phát tỏa hào quang trấn an hạ hoảng loạn và dẫn đường an toàn ra cửa thoát hiểm. |
 | **Fire** (Ngọn lửa) | 2 (tùy chỉnh $1 - 5$) | Khu bếp (`is_kitchen`) | Lan truyền ngẫu nhiên sang các ô sàn lân cận, đốt cháy oxy, phát tán khói độc và gây sát thương thể lực. |
-| **floor_cell** (Ô lưới sàn) | $50 \times 50 = 2500$ | Trọng số môi trường | Lưu trữ các cờ trạng thái (`is_floor`, `is_wall`, `is_exit`, `is_fire`, `is_outside`) và nồng độ khói (`smoke_density`). |
 
 ---
 
@@ -130,7 +129,7 @@ Những người chưa nhìn thấy lối ra tự động tính **trọng tâm c
 <p align="center">
   <img src="docs/images/smoke_and_panic.png" alt="Khói lan truyền và Vòng hào quang Panic" width="700">
   <br>
-  <em>💨 <strong>Hình 4:</strong> Khói lan từ bếp ra hành lang và vào phòng họp ở chu kỳ 20 của kịch bản Cháy lớn &amp; Khói độc. Viền màu quanh tác tử thể hiện mức hoảng loạn.</em>
+  <em>💨 <strong>Hình 4:</strong> Khói lan từ bếp ra hành lang và vào phòng họp. Viền màu quanh tác tử thể hiện mức hoảng loạn.</em>
 </p>
 
 ---
@@ -174,9 +173,9 @@ Chọn **6. Tùy chỉnh (Thủ công)** để giữ các giá trị hiện tạ
 | **Sát thương lửa cho cứu hộ** | `fire_damage_worker` | $0.5 - 10.0$ | Điều chỉnh mức mất thể lực do lửa của lực lượng cứu hộ. |
 
 <p align="center">
-  <img src="docs/images/realtime_charts.png" alt="Biểu đồ thống kê kịch bản cháy lớn ở chu kỳ 46" width="527">
+  <img src="docs/images/realtime_charts.png" alt="Biểu đồ thống kê sơ tán và số đám lửa" width="527">
   <br>
-  <em>📊 <strong>Hình 6.</strong> Biểu đồ ở chu kỳ 46 của kịch bản Cháy lớn &amp; Khói độc, với số người thoát thành công, tử vong, đang hoảng loạn và số đám lửa còn lại.</em>
+  <em>📊 <strong>Hình 6.</strong> Biểu đồ theo chu kỳ cho thấy số người thoát thành công, tử vong, đang hoảng loạn và số đám lửa còn lại.</em>
 </p>
 
 ---
