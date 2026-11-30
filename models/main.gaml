@@ -41,8 +41,8 @@ global {
 		// 2. Tạo lửa tại bếp và lực lượng cứu hộ bên ngoài
 		do setup_fire_and_rescuers;
 
-		// 3. Phân bổ spawn Evacuee theo diện tích phòng & khoảng cách tới bếp (Mục 6 INTERFACE.md)
-		// Tính toán số lượng tác tử theo tỉ lệ tổng nb_evacuees (phục vụ test 50-100 tác tử Tuần 5)
+		// 3. Phân bổ spawn Evacuee theo diện tích phòng & khoảng cách tới bếp
+		// Tính toán số lượng tác tử theo tỉ lệ tổng nb_evacuees
 		int nb_office <- int(nb_evacuees * 0.50);
 		int nb_meeting <- int(nb_evacuees * 0.30);
 		int nb_kitchen <- max(1, int(nb_evacuees * 0.08));
@@ -548,7 +548,7 @@ species Evacuee skills: [moving] {
 			float group_speed <- min(nearby_evacuees collect each.speed);
 			float sync_speed  <- min([speed, group_speed]);
 
-			// Cơ chế nghẽn dòng người (Bottleneck) theo Mục 8.7
+			// Cơ chế nghẽn dòng người (Bottleneck)
 			int crowd_count <- length(Evacuee at_distance 1.2 where (each != self and not each.is_escaped));
 			float speed_factor <- max(0.5, 1.0 - (crowd_count * 0.15));
 			
@@ -929,7 +929,7 @@ species Rescuer parent: RescueWorker {
 		} else {
 			list<Evacuee> target_evacuees <- Evacuee where (not each.is_escaped);
 			if (!empty(target_evacuees)) {
-				// Điểm cơ bản khi có người cần hỗ trợ trong tòa nhà (Bảng 2.3 đề bài)
+				// Điểm cơ bản khi có người cần hỗ trợ trong tòa nhà
 				u_guide <- u_guide + 60.0;
 
 				Evacuee nearest_evacuee <- target_evacuees closest_to self;
@@ -1000,7 +1000,7 @@ species Rescuer parent: RescueWorker {
 				if (stamina < 100.0) {
 					stamina <- min(100.0, stamina + 2.0);
 				}
-				// Khắc phục dao động ngưỡng (Review CodeRabbit): Chỉ kết thúc hồi phục khi stamina >= 80.0
+				
 				if (stamina >= 80.0) {
 					is_recovering <- false;
 				}
@@ -1090,7 +1090,7 @@ species Fire {
 
 // ============ EXPERIMENT ============
 experiment FireEvacuation type: gui {
-	// Cấu hình tham số mô phỏng (Hỗ trợ kiểm thử Stress-test 50-200 tác tử Tuần 5)
+	// Cấu hình tham số mô phỏng (Hỗ trợ kiểm thử Stress-test 50-200 tác tử)
 	parameter "Số người sơ tán (Evacuees):" var: nb_evacuees min: 20 max: 200 step: 10 category: "Cấu hình Tác tử";
 	parameter "Độ trễ cứu hộ (Dispatch Delay):" var: rescue_dispatch_delay min: 0 max: 60 step: 5 category: "Cấu hình Tác tử";
 	parameter "Số lính cứu hỏa (Firefighters):" var: nb_firefighters min: 1 max: 5 step: 1 category: "Cấu hình Tác tử";
