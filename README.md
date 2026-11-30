@@ -6,13 +6,10 @@
 
 ---
 
-<!-- ======================================================== -->
-<!-- KHU VỰC CHÈN ẢNH ĐỘNG / GIF DEMO TỔNG QUAN TOÀN BỘ DỰ ÁN -->
-<!-- ======================================================== -->
 <p align="center">
   <img src="docs/images/demo_simulation.gif" alt="Demo Mô phỏng Sơ tán Hỏa hoạn" width="900">
   <br>
-  <em>🎬 <strong>Hình 1:</strong> Toàn cảnh diễn biến mô phỏng hỏa hoạn, động học lan truyền khói và quá trình phối hợp sơ tán, cứu hộ trên GAMA.</em>
+  <em>🎬 <strong>Hình 1:</strong> Kịch bản Chuẩn (40 người) trong GAMA, từ lúc lửa bắt đầu lan đến khi người dân sơ tán và lực lượng cứu hộ vào tòa nhà.</em>
 </p>
 
 ---
@@ -33,10 +30,9 @@ Mô hình được xây dựng trên mặt sàn văn phòng **$50 \times 50$ ô*
 - **2 cửa thoát hiểm** bố trí ở hai đầu hành lang chính (trái và phải).
 
 <p align="center">
-  <!-- SLOT ẢNH BẢN ĐỒ MÔ PHỎNG -->
   <img src="docs/images/map_layout.png" alt="Mặt bằng văn phòng khi bắt đầu mô phỏng" width="500">
   <br>
-  <em>🗺️ <strong>Hình 2:</strong> Mặt bằng văn phòng 50x50 ô lúc bắt đầu mô phỏng trong GAMA.</em>
+  <em>🗺️ <strong>Hình 2:</strong> Mặt bằng văn phòng 50×50 ô ở chu kỳ 0 của kịch bản Chuẩn.</em>
 </p>
 
 ---
@@ -109,14 +105,14 @@ Khi hàng chục người dân dồn về 2 cửa thoát hiểm, mật độ đ�
 v_{\text{di chuyển}} = v_{\text{gốc}} \times \max\left(0.4, 1.0 - (n \times 0.15)\right)
 ```
 
-Trong đó, `n` là số người sơ tán khác ở gần tác tử.
-Đoàn người chen lấn bị suy giảm tới 60% vận tốc, mô phỏng chân thực sự chậm trễ thoát hiểm ngoài thực tế.
+Trong đó, `n` là số người sơ tán khác ở gần tác tử. Khi chen lấn, vận tốc có thể giảm tối đa 60%.
+
+Sau khi thực hiện hành vi đã chọn, mỗi người đang hoạt động áp dụng lực tách (`apply_separation`) tối đa hai lượt. Tác tử tự dịch ra xa những người chưa thoát trong phạm vi 2,10 đơn vị mô hình. Vị trí mới chỉ được chấp nhận nếu thuộc ô sàn, không có tường hoặc lửa. Cơ chế này giảm chồng lấn khi nhiều người cùng tiến về cửa.
 
 <p align="center">
-  <!-- SLOT ẢNH NGHẼN CỔ CHAI -->
   <img src="docs/images/bottleneck_demo.gif" alt="Hiện tượng nghẽn cổ chai tại cửa thoát hiểm" width="700">
   <br>
-  <em>⚠️ <strong>Hình 3:</strong> Người sơ tán dồn về hai lối thoát hiểm ở hành lang chính trong kịch bản 120 người.</em>
+  <em>⚠️ <strong>Hình 3:</strong> Người sơ tán dồn về hai lối thoát hiểm trong kịch bản Hoảng loạn cực độ (100 người).</em>
 </p>
 
 ---
@@ -128,21 +124,40 @@ Những người chưa nhìn thấy lối ra tự động tính **trọng tâm c
 
 ### 🪟 4.3. Cơ Chế Phòng Kín Cách Âm & Nhận Thức Mùi Khói
 - Ban đầu, nhân viên ở 4 phòng họp phía trên hoàn toàn không biết có cháy ở bếp (`IDLE`).
-- Khói độc khuếch tán nhanh (**2 bước/cycle** theo gradient `0.65 * 0.65`). Khi khói len lỏi vào phòng (`smoke_density > 0.05`), người dân ngửi thấy mùi khói khiến `panic_level >= 25.0`; nếu đứng trong khói đặc (`> 0.25`) còn bị **ngạt khói trừ thể lực (`smoke_density * 2.0` stamina/cycle)**.
+- Khói khuếch tán hai bước mỗi chu kỳ theo `smoke_spread_rate` (mặc định 0,65). Khi nồng độ khói ở ô đang đứng vượt 0,05, tác tử tăng thêm 0,5 điểm hoảng loạn trong chu kỳ đó. Khi nồng độ vượt 0,25, tác tử mất lượng thể lực bằng `smoke_density * smoke_damage_rate`.
 - Phản xạ sinh tồn kích hoạt: người dân mở cửa chạy ra hành lang chính và tiếp tục sơ tán ra cửa, thể hiện rõ hệ lụy của việc thiếu hệ thống còi báo cháy tự động.
 
 <p align="center">
-  <!-- SLOT ẢNH KHÓI VÀ VÒNG HÀO QUANG PANIC -->
   <img src="docs/images/smoke_and_panic.png" alt="Khói lan truyền và Vòng hào quang Panic" width="700">
   <br>
-  <em>💨 <strong>Hình 4:</strong> Khói khuếch tán sẫm màu dần các ô sàn và vòng hào quang tâm lý hoảng loạn của người dân.</em>
+  <em>💨 <strong>Hình 4:</strong> Khói lan từ bếp ra hành lang và vào phòng họp ở chu kỳ 20 của kịch bản Cháy lớn &amp; Khói độc. Viền màu quanh tác tử thể hiện mức hoảng loạn.</em>
 </p>
 
 ---
 
 ## 🎛️ 5. Thử Nghiệm Tham Số Giao Diện (What-If Scenarios)
 
-Người dùng có thể trực tiếp điều chỉnh các tham số trên bảng điều khiển giao diện (GUI Parameters) của GAMA để quan sát các kịch bản thực nghiệm:
+### Chọn nhanh kịch bản
+
+Trong bảng tham số GAMA, mở **Chọn nhanh Kịch bản** và chọn một cấu hình ở ô **Kịch bản mô phỏng**. Sau khi đổi kịch bản, bấm **Reload Experiment** (`Ctrl+R`) để khởi tạo lại lượt chạy với số người và các giá trị mới.
+
+<p align="center">
+  <img src="docs/images/scenario_selector.png" alt="Danh sách sáu lựa chọn kịch bản trong GAMA" width="439">
+  <br>
+  <em><strong>Hình 5.</strong> Danh sách kịch bản trong bảng tham số của GAMA.</em>
+</p>
+
+| Kịch bản | Người sơ tán | Trễ cứu hộ (chu kỳ) | Tốc độ lan lửa | Tốc độ lan khói | Tăng hoảng loạn cơ bản | Hệ số sát thương khói | Sát thương lửa (dân / cứu hộ) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| Chuẩn | 40 | 15 | 0,05 | 0,65 | 0,5 | 1,0 | 5 / 3 |
+| Cháy lớn & Khói độc | 100 | 20 | 0,11 | 0,90 | 1,0 | 2,2 | 10 / 4 |
+| Hoảng loạn cực độ | 100 | 15 | 0,06 | 0,70 | 2,5 | 2,4 | 5 / 3 |
+| Thờ ơ / Chủ quan | 100 | 15 | 0,06 | 0,75 | 0,1 | 1,6 | 5 / 3 |
+| Cứu hộ tới trễ | 100 | 45 | 0,06 | 0,70 | 0,5 | 1,2 | 5 / 3 |
+
+### Tùy chỉnh tham số
+
+Chọn **6. Tùy chỉnh (Thủ công)** để giữ các giá trị hiện tại và chỉnh từng tham số trước khi nạp lại experiment.
 
 | Tên tham số UI | Biến GAML | Khoảng giá trị | Ý nghĩa thực nghiệm |
 | :--- | :--- | :---: | :--- |
@@ -150,13 +165,18 @@ Người dùng có thể trực tiếp điều chỉnh các tham số trên bả
 | **Độ trễ cứu hộ (Dispatch Delay)** | `rescue_dispatch_delay` | $0 - 60$ cycle (mặc định $15$) | Mô phỏng thời gian chờ lực lượng 114 có mặt; lúc này dân phải hoàn toàn tự lực thoát hiểm. |
 | **Tốc độ lan lửa (Spread Rate)** | `fire_spread_rate` | $0.02 - 0.12$ | Đánh giá khả năng sống sót khi hỏa hoạn cháy âm ỉ (2%) so với bùng phát dữ dội (12%). |
 | **Số lính cứu hỏa** | `nb_firefighters` | $1 - 5$ | Đánh giá hiệu quả dập lửa và mở hành lang an toàn. |
-| **Số nhân viên cứu nạn** | `nb_rescuers` | $1 - 4$ | Đo lường tỷ lệ giảm panic và dẫn dắt nạn nhân. |
+| **Số nhân viên cứu nạn** | `nb_rescuers` | $1 - 4$ | Đánh giá khả năng trấn an và dẫn đường. |
+| **Số ổ lửa ban đầu** | `nb_initial_fires` | $1 - 5$ | Thay đổi số ổ lửa được tạo khi bắt đầu. |
+| **Tốc độ lan khói** | `smoke_spread_rate` | $0.1 - 1.0$ | Điều chỉnh tốc độ khuếch tán khói. |
+| **Tốc độ tăng hoảng loạn** | `panic_rate` | $0.1 - 3.0$ | Điều chỉnh mức tăng hoảng loạn cơ bản mỗi chu kỳ. |
+| **Hệ số sát thương ngạt khói** | `smoke_damage_rate` | $0.0 - 3.0$ | Điều chỉnh mức mất thể lực khi đứng trong khói đặc. |
+| **Sát thương lửa cho người dân** | `fire_damage_evacuee` | $1.0 - 15.0$ | Điều chỉnh mức mất thể lực do lửa của người sơ tán. |
+| **Sát thương lửa cho cứu hộ** | `fire_damage_worker` | $0.5 - 10.0$ | Điều chỉnh mức mất thể lực do lửa của lực lượng cứu hộ. |
 
 <p align="center">
-  <!-- SLOT ẢNH BIỂU ĐỒ REALTIME -->
-  <img src="docs/images/realtime_charts.png" alt="Biểu đồ thống kê thời gian thực" width="700">
+  <img src="docs/images/realtime_charts.png" alt="Biểu đồ thống kê kịch bản cháy lớn ở chu kỳ 46" width="527">
   <br>
-  <em>📊 <strong>Hình 5:</strong> Biểu đồ thời gian thực theo chu kỳ, gồm số người thoát thành công, tử vong, đang hoảng loạn và số đám lửa còn lại.</em>
+  <em>📊 <strong>Hình 6.</strong> Biểu đồ ở chu kỳ 46 của kịch bản Cháy lớn &amp; Khói độc, với số người thoát thành công, tử vong, đang hoảng loạn và số đám lửa còn lại.</em>
 </p>
 
 ---
@@ -180,5 +200,6 @@ Người dùng có thể trực tiếp điều chỉnh các tham số trên bả
 3. **Chạy mô phỏng:**
    - Mở file `models/main.gaml`.
    - Tại thanh công cụ điều khiển phía trên, chọn experiment **`FireEvacuation`**.
+   - Chọn kịch bản trong bảng tham số. Nếu đổi cấu hình, bấm **Reload Experiment** (`Ctrl+R`) trước khi chạy.
    - Bấm nút **Run** (biểu tượng mũi tên xanh) để bắt đầu mô phỏng.
    - Sử dụng thanh trượt tốc độ hoặc bấm **Pause/Step** để quan sát từng bước di chuyển của các tác tử.
